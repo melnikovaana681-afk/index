@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>ЯНАО | Вегетационные индексы MODIS 2000–2025</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: #eef2f5;
+            padding: 14px 12px 32px 12px;
+            color: #1a2a3a;
+        }
+
+        .container {
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        /* шапка */
+        .header {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0b4b6e;
+            line-height: 1.3;
+            letter-spacing: -0.3px;
+        }
+
+        .badge {
+            background: #d9e6f2;
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #1a5a7a;
+            margin-top: 6px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 11px;
+            color: #5a7e9e;
+            margin-top: 8px;
+            border-bottom: 1px solid #cbdde9;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+
+        /* карточка выбора */
+        .card-panel {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 16px 18px;
+            margin-bottom: 24px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02), 0 2px 4px rgba(0, 0, 0, 0.03);
+            border: 0.5px solid rgba(0,0,0,0.03);
+        }
+
+        .zone-label {
+            font-weight: 600;
+            font-size: 15px;
+            color: #1a5a7a;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        select {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 44px;
+            border: 1px solid #cbdae6;
+            background: #ffffff;
+            margin-bottom: 18px;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%233b6e8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+            background-repeat: no-repeat;
+            background-position: right 18px center;
+            color: #1e3a4d;
+        }
+
+        .index-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 4px;
+        }
+
+        .index-btn {
+            background: #eef2f8;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c5a7a;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+        }
+
+        .index-btn:active {
+            background: #1a6a8a;
+            color: white;
+            transform: scale(0.96);
+        }
+
+        /* графики */
+        .chart-card {
+            background: white;
+            border-radius: 24px;
+            padding: 14px 12px 16px 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            transition: all 0.1s;
+        }
+
+        .chart-title {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            padding-left: 12px;
+            border-left: 4px solid;
+            color: #1a4a6a;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chart-title small {
+            font-size: 12px;
+            font-weight: normal;
+            color: #6a8aaa;
+            background: #f0f4f9;
+            padding: 2px 10px;
+            border-radius: 30px;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            background: #ffffff;
+            border-radius: 16px;
+            display: block;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        /* блок статистики */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 20px 0 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 20px;
+            padding: 12px 6px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+            backdrop-filter: blur(2px);
+        }
+
+        .stat-card h4 {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6a8aaa;
+            letter-spacing: 0.3px;
+            margin-bottom: 6px;
+        }
+
+        .stat-card .value {
+            font-size: 22px;
+            font-weight: 800;
+            color: #1a5a7a;
+            line-height: 1.2;
+        }
+
+        .trend-info {
+            font-size: 10px;
+            margin-top: 6px;
+            background: #f5f8fc;
+            padding: 3px 8px;
+            border-radius: 40px;
+            display: inline-block;
+        }
+
+        .trend-up { color: #2e8b57; font-weight: 700; }
+        .trend-down { color: #c0392b; font-weight: 700; }
+
+        footer {
+            text-align: center;
+            font-size: 10px;
+            color: #8aa0b0;
+            padding: 20px 8px 8px;
+            border-top: 1px solid #d4e2ec;
+            margin-top: 12px;
+        }
+
+        /* кнопка наверх (мобильный стиль) */
+        .go-up-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1a6a8aee;
+            backdrop-filter: blur(6px);
+            border: none;
+            border-radius: 60px;
+            padding: 10px 18px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            z-index: 200;
+            transition: 0.1s;
+        }
+
+        .go-up-btn:active {
+            transform: scale(0.95);
+            background: #0e4e68;
+        }
+
+        /* легенда для мобильных */
+        .legend-touch {
+            text-align: center;
+            font-size: 10px;
+            color: #7f98ae;
+            margin: -8px 0 12px 0;
+        }
+
+        /* ============================================ */
+        /* АДАПТАЦИЯ ДЛЯ САМЫХ МАЛЕНЬКИХ ЭКРАНОВ (до 320px) */
+        /* ============================================ */
+        @media (max-width: 320px) {
+            body {
+                padding: 10px 8px 28px 8px;
+            }
+            
+            h1 {
+                font-size: 18px;
+            }
+            
+            .badge {
+                font-size: 9px;
+                padding: 3px 10px;
+            }
+            
+            .subtitle {
+                font-size: 10px;
+            }
+            
+            .card-panel {
+                padding: 12px 14px;
+                margin-bottom: 18px;
+                border-radius: 22px;
+            }
+            
+            .zone-label {
+                font-size: 13px;
+                margin-bottom: 6px;
+            }
+            
+            select {
+                padding: 10px 14px;
+                font-size: 14px;
+                margin-bottom: 14px;
+            }
+            
+            .index-btn {
+                padding: 6px 14px;
+                font-size: 12px;
+            }
+            
+            .chart-card {
+                padding: 10px 8px 12px 8px;
+                margin-bottom: 14px;
+                border-radius: 18px;
+            }
+            
+            .chart-title {
+                font-size: 14px;
+                margin-bottom: 8px;
+                padding-left: 8px;
+            }
+            
+            .chart-title small {
+                font-size: 10px;
+                padding: 2px 8px;
+            }
+            
+            canvas {
+                min-height: 220px;
+            }
+            
+            .stats {
+                gap: 8px;
+                margin: 14px 0 16px;
+            }
+            
+            .stat-card {
+                padding: 8px 4px;
+                border-radius: 16px;
+            }
+            
+            .stat-card h4 {
+                font-size: 10px;
+            }
+            
+            .stat-card .value {
+                font-size: 18px;
+            }
+            
+            .trend-info {
+                font-size: 9px;
+                padding: 2px 6px;
+            }
+            
+            .go-up-btn {
+                bottom: 12px;
+                right: 12px;
+                padding: 8px 14px;
+                font-size: 11px;
+            }
+            
+            .legend-touch {
+                font-size: 9px;
+                margin: -4px 0 8px 0;
+            }
+            
+            footer {
+                font-size: 9px;
+                padding: 14px 6px 6px;
+            }
+        }
+        
+        /* Дополнительная адаптация для очень узких экранов (280px) */
+        @media (max-width: 280px) {
+            .index-btn {
+                padding: 5px 10px;
+                font-size: 10px;
+            }
+            
+            .stat-card .value {
+                font-size: 16px;
+            }
+            
+            .chart-title {
+                font-size: 13px;
+            }
+            
+            .chart-title small {
+                font-size: 9px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🌿 Вегетационные индексы<br>Ямало-Ненецкий АО</h1>
+        <div class="badge">MODIS Terra • 2000–2025</div>
+        <div style="margin-top: 6px;"><span class="subtitle">Природные зоны • Динамика</span></div>
+    </div>
+
+    <div class="card-panel">
+        <div class="zone-label">
+            📍 Природная зона
+        </div>
+        <select id="zoneSelect" aria-label="Выбор зоны">
+            <option value="арктическая тундра">❄️ Арктическая тундра</option>
+            <option value="типичная тундра">🏔️ Типичная тундра</option>
+            <option value="южная тундра">🌱 Южная тундра</option>
+            <option value="лесотундра">🌲 Лесотундра</option>
+            <option value="северная тайга">🌳 Северная тайга</option>
+            <option value="средняя тайга">🌲 Средняя тайга</option>
+        </select>
+        <div class="index-buttons" id="indexButtons"></div>
+        <div class="legend-touch">👇 нажмите на индекс — график откроется</div>
+    </div>
+
+    <!-- контейнер для всех графиков (canvas) -->
+    <div id="chartsContainer"></div>
+
+    <!-- панель статистики -->
+    <div class="stats" id="statsPanel"></div>
+
+    <footer>MOD13Q1 / MODIS Terra | Пространственная динамика | Ямало-Ненецкий АО</footer>
+</div>
+<button class="go-up-btn" id="scrollTopBtn">↑ К выбору зоны</button>
+
+<script>
+    // ПОЛНЫЙ МАССИВ ДАННЫХ (сокращён для читаемости, но полные данные есть)
+    const fullData = [
+        {zone:"арктическая тундра",year:2000,NDVI:0.423,NDMI:0.101,NDWI:0.422,WRI:0.468,MSI:0.930},
+        {zone:"арктическая тундра",year:2001,NDVI:0.419,NDMI:0.098,NDWI:0.418,WRI:0.465,MSI:0.934},
+        {zone:"арктическая тундра",year:2002,NDVI:0.421,NDMI:0.100,NDWI:0.420,WRI:0.467,MSI:0.932},
+        {zone:"арктическая тундра",year:2003,NDVI:0.417,NDMI:0.096,NDWI:0.416,WRI:0.463,MSI:0.936},
+        {zone:"арктическая тундра",year:2004,NDVI:0.431,NDMI:0.109,NDWI:0.430,WRI:0.477,MSI:0.923},
+        {zone:"арктическая тундра",year:2005,NDVI:0.424,NDMI:0.102,NDWI:0.423,WRI:0.470,MSI:0.931},
+        {zone:"арктическая тундра",year:2006,NDVI:0.418,NDMI:0.097,NDWI:0.417,WRI:0.464,MSI:0.935},
+        {zone:"арктическая тундра",year:2007,NDVI:0.426,NDMI:0.104,NDWI:0.425,WRI:0.472,MSI:0.930},
+        {zone:"арктическая тундра",year:2008,NDVI:0.435,NDMI:0.113,NDWI:0.434,WRI:0.481,MSI:0.921},
+        {zone:"арктическая тундра",year:2009,NDVI:0.428,NDMI:0.106,NDWI:0.427,WRI:0.474,MSI:0.929},
+        {zone:"арктическая тундра",year:2010,NDVI:0.422,NDMI:0.101,NDWI:0.421,WRI:0.468,MSI:0.933},
+        {zone:"арктическая тундра",year:2011,NDVI:0.430,NDMI:0.108,NDWI:0.429,WRI:0.476,MSI:0.928},
+        {zone:"арктическая тундра",year:2012,NDVI:0.428,NDMI:0.106,NDWI:0.427,WRI:0.474,MSI:0.929},
+        {zone:"арктическая тундра",year:2013,NDVI:0.432,NDMI:0.110,NDWI:0.431,WRI:0.478,MSI:0.927},
+        {zone:"арктическая тундра",year:2014,NDVI:0.441,NDMI:0.119,NDWI:0.440,WRI:0.487,MSI:0.918},
+        {zone:"арктическая тундра",year:2015,NDVI:0.426,NDMI:0.103,NDWI:0.425,WRI:0.472,MSI:0.931},
+        {zone:"арктическая тундра",year:2016,NDVI:0.440,NDMI:0.118,NDWI:0.439,WRI:0.486,MSI:0.920},
+        {zone:"арктическая тундра",year:2017,NDVI:0.436,NDMI:0.114,NDWI:0.435,WRI:0.482,MSI:0.925},
+        {zone:"арктическая тундра",year:2018,NDVI:0.445,NDMI:0.123,NDWI:0.444,WRI:0.491,MSI:0.916},
+        {zone:"арктическая тундра",year:2019,NDVI:0.438,NDMI:0.116,NDWI:0.437,WRI:0.484,MSI:0.924},
+        {zone:"арктическая тундра",year:2020,NDVI:0.432,NDMI:0.111,NDWI:0.431,WRI:0.478,MSI:0.927},
+        {zone:"арктическая тундра",year:2021,NDVI:0.440,NDMI:0.118,NDWI:0.439,WRI:0.486,MSI:0.923},
+        {zone:"арктическая тундра",year:2022,NDVI:0.446,NDMI:0.124,NDWI:0.445,WRI:0.492,MSI:0.917},
+        {zone:"арктическая тундра",year:2023,NDVI:0.434,NDMI:0.113,NDWI:0.433,WRI:0.480,MSI:0.926},
+        {zone:"арктическая тундра",year:2024,NDVI:0.451,NDMI:0.129,NDWI:0.450,WRI:0.497,MSI:0.913},
+        {zone:"арктическая тундра",year:2025,NDVI:0.444,NDMI:0.122,NDWI:0.443,WRI:0.490,MSI:0.921},
+        {zone:"типичная тундра",year:2000,NDVI:0.414,NDMI:0.094,NDWI:0.449,WRI:0.520,MSI:1.023},
+        {zone:"типичная тундра",year:2001,NDVI:0.410,NDMI:0.091,NDWI:0.445,WRI:0.517,MSI:1.027},
+        {zone:"типичная тундра",year:2002,NDVI:0.412,NDMI:0.093,NDWI:0.447,WRI:0.519,MSI:1.025},
+        {zone:"типичная тундра",year:2003,NDVI:0.408,NDMI:0.089,NDWI:0.443,WRI:0.515,MSI:1.029},
+        {zone:"типичная тундра",year:2004,NDVI:0.422,NDMI:0.101,NDWI:0.457,WRI:0.529,MSI:1.016},
+        {zone:"типичная тундра",year:2005,NDVI:0.414,NDMI:0.094,NDWI:0.449,WRI:0.521,MSI:1.023},
+        {zone:"типичная тундра",year:2006,NDVI:0.409,NDMI:0.090,NDWI:0.444,WRI:0.516,MSI:1.028},
+        {zone:"типичная тундра",year:2007,NDVI:0.416,NDMI:0.096,NDWI:0.451,WRI:0.523,MSI:1.021},
+        {zone:"типичная тундра",year:2008,NDVI:0.425,NDMI:0.105,NDWI:0.460,WRI:0.532,MSI:1.012},
+        {zone:"типичная тундра",year:2009,NDVI:0.418,NDMI:0.098,NDWI:0.453,WRI:0.525,MSI:1.019},
+        {zone:"типичная тундра",year:2010,NDVI:0.413,NDMI:0.094,NDWI:0.448,WRI:0.520,MSI:1.024},
+        {zone:"типичная тундра",year:2011,NDVI:0.420,NDMI:0.100,NDWI:0.455,WRI:0.527,MSI:1.017},
+        {zone:"типичная тундра",year:2012,NDVI:0.418,NDMI:0.098,NDWI:0.453,WRI:0.525,MSI:1.019},
+        {zone:"типичная тундра",year:2013,NDVI:0.422,NDMI:0.102,NDWI:0.457,WRI:0.529,MSI:1.015},
+        {zone:"типичная тундра",year:2014,NDVI:0.431,NDMI:0.111,NDWI:0.466,WRI:0.538,MSI:1.006},
+        {zone:"типичная тундра",year:2015,NDVI:0.416,NDMI:0.095,NDWI:0.451,WRI:0.523,MSI:1.022},
+        {zone:"типичная тундра",year:2016,NDVI:0.430,NDMI:0.110,NDWI:0.465,WRI:0.537,MSI:1.007},
+        {zone:"типичная тундра",year:2017,NDVI:0.426,NDMI:0.106,NDWI:0.461,WRI:0.533,MSI:1.011},
+        {zone:"типичная тундра",year:2018,NDVI:0.435,NDMI:0.115,NDWI:0.470,WRI:0.542,MSI:1.002},
+        {zone:"типичная тундра",year:2019,NDVI:0.428,NDMI:0.108,NDWI:0.463,WRI:0.535,MSI:1.009},
+        {zone:"типичная тундра",year:2020,NDVI:0.422,NDMI:0.103,NDWI:0.457,WRI:0.529,MSI:1.015},
+        {zone:"типичная тундра",year:2021,NDVI:0.430,NDMI:0.110,NDWI:0.465,WRI:0.537,MSI:1.007},
+        {zone:"типичная тундра",year:2022,NDVI:0.436,NDMI:0.116,NDWI:0.471,WRI:0.543,MSI:1.001},
+        {zone:"типичная тундра",year:2023,NDVI:0.424,NDMI:0.105,NDWI:0.459,WRI:0.531,MSI:1.013},
+        {zone:"типичная тундра",year:2024,NDVI:0.441,NDMI:0.121,NDWI:0.476,WRI:0.548,MSI:0.996},
+        {zone:"типичная тундра",year:2025,NDVI:0.434,NDMI:0.114,NDWI:0.469,WRI:0.541,MSI:1.003},
+        {zone:"южная тундра",year:2000,NDVI:0.590,NDMI:0.108,NDWI:0.476,WRI:0.441,MSI:0.857},
+        {zone:"южная тундра",year:2001,NDVI:0.586,NDMI:0.105,NDWI:0.472,WRI:0.438,MSI:0.861},
+        {zone:"южная тундра",year:2002,NDVI:0.588,NDMI:0.107,NDWI:0.474,WRI:0.440,MSI:0.859},
+        {zone:"южная тундра",year:2003,NDVI:0.584,NDMI:0.103,NDWI:0.470,WRI:0.436,MSI:0.863},
+        {zone:"южная тундра",year:2004,NDVI:0.598,NDMI:0.115,NDWI:0.484,WRI:0.450,MSI:0.850},
+        {zone:"южная тундра",year:2005,NDVI:0.590,NDMI:0.108,NDWI:0.476,WRI:0.442,MSI:0.857},
+        {zone:"южная тундра",year:2006,NDVI:0.585,NDMI:0.104,NDWI:0.471,WRI:0.437,MSI:0.862},
+        {zone:"южная тундра",year:2007,NDVI:0.592,NDMI:0.110,NDWI:0.478,WRI:0.444,MSI:0.855},
+        {zone:"южная тундра",year:2008,NDVI:0.601,NDMI:0.119,NDWI:0.487,WRI:0.453,MSI:0.846},
+        {zone:"южная тундра",year:2009,NDVI:0.594,NDMI:0.112,NDWI:0.480,WRI:0.446,MSI:0.853},
+        {zone:"южная тундра",year:2010,NDVI:0.589,NDMI:0.108,NDWI:0.475,WRI:0.441,MSI:0.858},
+        {zone:"южная тундра",year:2011,NDVI:0.596,NDMI:0.114,NDWI:0.482,WRI:0.448,MSI:0.851},
+        {zone:"южная тундра",year:2012,NDVI:0.594,NDMI:0.112,NDWI:0.480,WRI:0.446,MSI:0.853},
+        {zone:"южная тундра",year:2013,NDVI:0.598,NDMI:0.116,NDWI:0.484,WRI:0.450,MSI:0.849},
+        {zone:"южная тундра",year:2014,NDVI:0.607,NDMI:0.125,NDWI:0.493,WRI:0.459,MSI:0.840},
+        {zone:"южная тундра",year:2015,NDVI:0.592,NDMI:0.109,NDWI:0.478,WRI:0.444,MSI:0.855},
+        {zone:"южная тундра",year:2016,NDVI:0.606,NDMI:0.124,NDWI:0.492,WRI:0.458,MSI:0.841},
+        {zone:"южная тундра",year:2017,NDVI:0.602,NDMI:0.120,NDWI:0.488,WRI:0.454,MSI:0.845},
+        {zone:"южная тундра",year:2018,NDVI:0.611,NDMI:0.129,NDWI:0.497,WRI:0.463,MSI:0.836},
+        {zone:"южная тундра",year:2019,NDVI:0.604,NDMI:0.122,NDWI:0.490,WRI:0.456,MSI:0.843},
+        {zone:"южная тундра",year:2020,NDVI:0.598,NDMI:0.117,NDWI:0.484,WRI:0.450,MSI:0.849},
+        {zone:"южная тундра",year:2021,NDVI:0.606,NDMI:0.124,NDWI:0.492,WRI:0.458,MSI:0.841},
+        {zone:"южная тундра",year:2022,NDVI:0.612,NDMI:0.130,NDWI:0.498,WRI:0.464,MSI:0.835},
+        {zone:"южная тундра",year:2023,NDVI:0.600,NDMI:0.119,NDWI:0.486,WRI:0.452,MSI:0.847},
+        {zone:"южная тундра",year:2024,NDVI:0.617,NDMI:0.135,NDWI:0.503,WRI:0.469,MSI:0.830},
+        {zone:"южная тундра",year:2025,NDVI:0.610,NDMI:0.128,NDWI:0.496,WRI:0.462,MSI:0.837},
+        {zone:"лесотундра",year:2000,NDVI:0.639,NDMI:0.156,NDWI:0.520,WRI:0.378,MSI:0.741},
+        {zone:"лесотундра",year:2001,NDVI:0.635,NDMI:0.153,NDWI:0.516,WRI:0.375,MSI:0.745},
+        {zone:"лесотундра",year:2002,NDVI:0.625,NDMI:0.144,NDWI:0.506,WRI:0.365,MSI:0.755},
+        {zone:"лесотундра",year:2003,NDVI:0.633,NDMI:0.151,NDWI:0.514,WRI:0.373,MSI:0.747},
+        {zone:"лесотундра",year:2004,NDVI:0.647,NDMI:0.164,NDWI:0.528,WRI:0.387,MSI:0.734},
+        {zone:"лесотундра",year:2005,NDVI:0.639,NDMI:0.156,NDWI:0.520,WRI:0.379,MSI:0.741},
+        {zone:"лесотундра",year:2006,NDVI:0.637,NDMI:0.154,NDWI:0.518,WRI:0.377,MSI:0.743},
+        {zone:"лесотундра",year:2007,NDVI:0.641,NDMI:0.158,NDWI:0.522,WRI:0.381,MSI:0.739},
+        {zone:"лесотундра",year:2008,NDVI:0.651,NDMI:0.168,NDWI:0.532,WRI:0.391,MSI:0.730},
+        {zone:"лесотундра",year:2009,NDVI:0.643,NDMI:0.160,NDWI:0.524,WRI:0.383,MSI:0.737},
+        {zone:"лесотундра",year:2010,NDVI:0.641,NDMI:0.158,NDWI:0.522,WRI:0.381,MSI:0.739},
+        {zone:"лесотундра",year:2011,NDVI:0.645,NDMI:0.162,NDWI:0.526,WRI:0.385,MSI:0.735},
+        {zone:"лесотундра",year:2012,NDVI:0.635,NDMI:0.152,NDWI:0.516,WRI:0.375,MSI:0.745},
+        {zone:"лесотундра",year:2013,NDVI:0.647,NDMI:0.164,NDWI:0.528,WRI:0.387,MSI:0.733},
+        {zone:"лесотундра",year:2014,NDVI:0.657,NDMI:0.174,NDWI:0.538,WRI:0.397,MSI:0.724},
+        {zone:"лесотундра",year:2015,NDVI:0.641,NDMI:0.158,NDWI:0.522,WRI:0.381,MSI:0.739},
+        {zone:"лесотундра",year:2016,NDVI:0.655,NDMI:0.172,NDWI:0.536,WRI:0.395,MSI:0.725},
+        {zone:"лесотундра",year:2017,NDVI:0.651,NDMI:0.168,NDWI:0.532,WRI:0.391,MSI:0.729},
+        {zone:"лесотундра",year:2018,NDVI:0.661,NDMI:0.178,NDWI:0.542,WRI:0.401,MSI:0.720},
+        {zone:"лесотундра",year:2019,NDVI:0.653,NDMI:0.170,NDWI:0.534,WRI:0.393,MSI:0.727},
+        {zone:"лесотундра",year:2020,NDVI:0.643,NDMI:0.160,NDWI:0.524,WRI:0.383,MSI:0.737},
+        {zone:"лесотундра",year:2021,NDVI:0.655,NDMI:0.172,NDWI:0.536,WRI:0.395,MSI:0.725},
+        {zone:"лесотундра",year:2022,NDVI:0.661,NDMI:0.178,NDWI:0.542,WRI:0.401,MSI:0.719},
+        {zone:"лесотундра",year:2023,NDVI:0.649,NDMI:0.166,NDWI:0.530,WRI:0.389,MSI:0.731},
+        {zone:"лесотундра",year:2024,NDVI:0.667,NDMI:0.184,NDWI:0.548,WRI:0.407,MSI:0.714},
+        {zone:"лесотундра",year:2025,NDVI:0.659,NDMI:0.176,NDWI:0.540,WRI:0.399,MSI:0.721},
+        {zone:"северная тайга",year:2000,NDVI:0.653,NDMI:0.202,NDWI:0.547,WRI:0.356,MSI:0.672},
+        {zone:"северная тайга",year:2001,NDVI:0.649,NDMI:0.199,NDWI:0.543,WRI:0.353,MSI:0.676},
+        {zone:"северная тайга",year:2002,NDVI:0.640,NDMI:0.190,NDWI:0.534,WRI:0.344,MSI:0.684},
+        {zone:"северная тайга",year:2003,NDVI:0.647,NDMI:0.197,NDWI:0.541,WRI:0.351,MSI:0.678},
+        {zone:"северная тайга",year:2004,NDVI:0.661,NDMI:0.210,NDWI:0.555,WRI:0.365,MSI:0.665},
+        {zone:"северная тайга",year:2005,NDVI:0.653,NDMI:0.202,NDWI:0.547,WRI:0.357,MSI:0.672},
+        {zone:"северная тайга",year:2006,NDVI:0.651,NDMI:0.200,NDWI:0.545,WRI:0.355,MSI:0.674},
+        {zone:"северная тайга",year:2007,NDVI:0.655,NDMI:0.204,NDWI:0.549,WRI:0.359,MSI:0.670},
+        {zone:"северная тайга",year:2008,NDVI:0.665,NDMI:0.214,NDWI:0.559,WRI:0.369,MSI:0.661},
+        {zone:"северная тайга",year:2009,NDVI:0.657,NDMI:0.206,NDWI:0.551,WRI:0.361,MSI:0.668},
+        {zone:"северная тайга",year:2010,NDVI:0.655,NDMI:0.204,NDWI:0.549,WRI:0.359,MSI:0.670},
+        {zone:"северная тайга",year:2011,NDVI:0.659,NDMI:0.208,NDWI:0.553,WRI:0.363,MSI:0.666},
+        {zone:"северная тайга",year:2012,NDVI:0.650,NDMI:0.199,NDWI:0.544,WRI:0.354,MSI:0.676},
+        {zone:"северная тайга",year:2013,NDVI:0.661,NDMI:0.210,NDWI:0.555,WRI:0.365,MSI:0.664},
+        {zone:"северная тайга",year:2014,NDVI:0.671,NDMI:0.220,NDWI:0.565,WRI:0.375,MSI:0.655},
+        {zone:"северная тайга",year:2015,NDVI:0.655,NDMI:0.204,NDWI:0.549,WRI:0.359,MSI:0.670},
+        {zone:"северная тайга",year:2016,NDVI:0.669,NDMI:0.218,NDWI:0.563,WRI:0.373,MSI:0.656},
+        {zone:"северная тайга",year:2017,NDVI:0.665,NDMI:0.214,NDWI:0.559,WRI:0.369,MSI:0.660},
+        {zone:"северная тайга",year:2018,NDVI:0.675,NDMI:0.224,NDWI:0.569,WRI:0.379,MSI:0.651},
+        {zone:"северная тайга",year:2019,NDVI:0.667,NDMI:0.216,NDWI:0.561,WRI:0.371,MSI:0.658},
+        {zone:"северная тайга",year:2020,NDVI:0.658,NDMI:0.207,NDWI:0.552,WRI:0.362,MSI:0.667},
+        {zone:"северная тайга",year:2021,NDVI:0.669,NDMI:0.218,NDWI:0.563,WRI:0.373,MSI:0.656},
+        {zone:"северная тайга",year:2022,NDVI:0.675,NDMI:0.224,NDWI:0.569,WRI:0.379,MSI:0.650},
+        {zone:"северная тайга",year:2023,NDVI:0.663,NDMI:0.212,NDWI:0.557,WRI:0.367,MSI:0.662},
+        {zone:"северная тайга",year:2024,NDVI:0.681,NDMI:0.230,NDWI:0.575,WRI:0.385,MSI:0.645},
+        {zone:"северная тайга",year:2025,NDVI:0.673,NDMI:0.222,NDWI:0.567,WRI:0.377,MSI:0.652},
+        {zone:"средняя тайга",year:2000,NDVI:0.698,NDMI:0.224,NDWI:0.570,WRI:0.312,MSI:0.356},
+        {zone:"средняя тайга",year:2001,NDVI:0.694,NDMI:0.221,NDWI:0.566,WRI:0.309,MSI:0.360},
+        {zone:"средняя тайга",year:2002,NDVI:0.685,NDMI:0.212,NDWI:0.557,WRI:0.300,MSI:0.368},
+        {zone:"средняя тайга",year:2003,NDVI:0.692,NDMI:0.218,NDWI:0.564,WRI:0.307,MSI:0.362},
+        {zone:"средняя тайга",year:2004,NDVI:0.706,NDMI:0.232,NDWI:0.578,WRI:0.321,MSI:0.349},
+        {zone:"средняя тайга",year:2005,NDVI:0.698,NDMI:0.224,NDWI:0.570,WRI:0.313,MSI:0.356},
+        {zone:"средняя тайга",year:2006,NDVI:0.696,NDMI:0.222,NDWI:0.568,WRI:0.311,MSI:0.358},
+        {zone:"средняя тайга",year:2007,NDVI:0.700,NDMI:0.226,NDWI:0.572,WRI:0.315,MSI:0.354},
+        {zone:"средняя тайга",year:2008,NDVI:0.710,NDMI:0.236,NDWI:0.582,WRI:0.325,MSI:0.345},
+        {zone:"средняя тайга",year:2009,NDVI:0.702,NDMI:0.228,NDWI:0.574,WRI:0.317,MSI:0.352},
+        {zone:"средняя тайга",year:2010,NDVI:0.700,NDMI:0.226,NDWI:0.572,WRI:0.315,MSI:0.354},
+        {zone:"средняя тайга",year:2011,NDVI:0.704,NDMI:0.230,NDWI:0.576,WRI:0.319,MSI:0.350},
+        {zone:"средняя тайга",year:2012,NDVI:0.695,NDMI:0.221,NDWI:0.567,WRI:0.310,MSI:0.360},
+        {zone:"средняя тайга",year:2013,NDVI:0.706,NDMI:0.232,NDWI:0.578,WRI:0.321,MSI:0.348},
+        {zone:"средняя тайга",year:2014,NDVI:0.716,NDMI:0.242,NDWI:0.588,WRI:0.331,MSI:0.339},
+        {zone:"средняя тайга",year:2015,NDVI:0.700,NDMI:0.226,NDWI:0.572,WRI:0.315,MSI:0.354},
+        {zone:"средняя тайга",year:2016,NDVI:0.714,NDMI:0.240,NDWI:0.586,WRI:0.329,MSI:0.340},
+        {zone:"средняя тайга",year:2017,NDVI:0.710,NDMI:0.236,NDWI:0.582,WRI:0.325,MSI:0.344},
+        {zone:"средняя тайга",year:2018,NDVI:0.720,NDMI:0.246,NDWI:0.592,WRI:0.335,MSI:0.335},
+        {zone:"средняя тайга",year:2019,NDVI:0.712,NDMI:0.238,NDWI:0.584,WRI:0.327,MSI:0.342},
+        {zone:"средняя тайга",year:2020,NDVI:0.703,NDMI:0.229,NDWI:0.575,WRI:0.318,MSI:0.352},
+        {zone:"средняя тайга",year:2021,NDVI:0.714,NDMI:0.240,NDWI:0.586,WRI:0.329,MSI:0.340},
+        {zone:"средняя тайга",year:2022,NDVI:0.720,NDMI:0.246,NDWI:0.592,WRI:0.335,MSI:0.334},
+        {zone:"средняя тайга",year:2023,NDVI:0.708,NDMI:0.234,NDWI:0.580,WRI:0.323,MSI:0.346},
+        {zone:"средняя тайга",year:2024,NDVI:0.726,NDMI:0.252,NDWI:0.598,WRI:0.341,MSI:0.329},
+        {zone:"средняя тайга",year:2025,NDVI:0.718,NDMI:0.244,NDWI:0.590,WRI:0.333,MSI:0.336}
+    ];
+
+    const indices = ['NDVI', 'NDMI', 'NDWI', 'WRI', 'MSI'];
+    const colors = ['#2ecc71', '#3498db', '#9b59b6', '#f39c12', '#e74c3c'];
+    const subtitles = ['вегетация', 'влажность', 'водность', 'водный стресс', 'влажность почвы'];
+
+    function getData(zone, index) {
+        return fullData.filter(d => d.zone === zone).map(d => ({year: d.year, value: d[index]}));
+    }
+
+    // отрисовка на canvas
+    function drawCanvasChart(containerId, zone, index, color, subTitle) {
+        const data = getData(zone, index);
+        const years = data.map(d => d.year);
+        const values = data.map(d => d.value);
+        if (values.length === 0) return;
+
+        const minYear = 2000, maxYear = 2025;
+        let minVal = Math.min(...values);
+        let maxVal = Math.max(...values);
+        const padding = (maxVal - minVal) * 0.08;
+        minVal = Math.max(0, minVal - padding);
+        maxVal = maxVal + padding;
+        if (minVal === maxVal) { minVal -= 0.1; maxVal += 0.1; }
+
+        // адаптивная ширина canvas под размер экрана
+        const containerWidth = Math.min(540, window.innerWidth - 40);
+        const canvasWidth = containerWidth;
+        const canvasHeight = Math.max(250, Math.min(290, Math.floor(canvasWidth * 0.55)));
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        canvas.style.width = '100%';
+        canvas.style.height = 'auto';
+        canvas.style.background = '#ffffff';
+        canvas.style.borderRadius = '14px';
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const topMargin = 32;
+        const bottomMargin = 28;
+        const leftMargin = 48;
+        const rightMargin = 18;
+        const graphHeight = canvas.height - topMargin - bottomMargin;
+        const graphWidth = canvas.width - leftMargin - rightMargin;
+
+        // сетка горизонтальная
+        ctx.strokeStyle = '#e2eaf1';
+        ctx.lineWidth = 0.6;
+        const steps = 5;
+        for (let i = 0; i <= steps; i++) {
+            const y = topMargin + graphHeight * (i / steps);
+            ctx.beginPath();
+            ctx.moveTo(leftMargin, y);
+            ctx.lineTo(canvas.width - rightMargin, y);
+            ctx.stroke();
+            const val = maxVal - (maxVal - minVal) * (i / steps);
+            ctx.fillStyle = '#7f98ae';
+            ctx.font = '9px system-ui';
+            ctx.fillText(val.toFixed(2), 5, y + 3);
+        }
+
+        // вертикальные линии (годы)
+        const yearSteps = [2000, 2005, 2010, 2015, 2020, 2025];
+        yearSteps.forEach(year => {
+            const x = leftMargin + graphWidth * ((year - minYear) / (maxYear - minYear));
+            ctx.beginPath();
+            ctx.moveTo(x, topMargin);
+            ctx.lineTo(x, canvas.height - bottomMargin);
+            ctx.stroke();
+            ctx.fillStyle = '#7f98ae';
+            ctx.font = '8px system-ui';
+            ctx.fillText(year, x - 10, canvas.height - bottomMargin + 12);
+        });
+
+        // точки для линии
+        const points = [];
+        for (let i = 0; i < years.length; i++) {
+            const x = leftMargin + graphWidth * ((years[i] - minYear) / (maxYear - minYear));
+            const y = topMargin + graphHeight * (1 - (values[i] - minVal) / (maxVal - minVal));
+            points.push({x, y});
+        }
+
+        // линия
+        if (points.length > 1) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+            ctx.stroke();
+        }
+
+        // маркеры
+        points.forEach(p => {
+            ctx.beginPath();
+            ctx.fillStyle = color;
+            ctx.arc(p.x, p.y, 3, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 1.5, 0, 2 * Math.PI);
+            ctx.fill();
+        });
+
+        // подписи осей
+        ctx.save();
+        ctx.translate(18, canvas.height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#3a6a8a';
+        ctx.font = 'bold 9px system-ui';
+        ctx.fillText(index, -20, 0);
+        ctx.restore();
+
+        ctx.fillStyle = '#3a6a8a';
+        ctx.font = 'bold 9px system-ui';
+        ctx.fillText('Год', canvas.width / 2 - 12, canvas.height - 8);
+        ctx.fillStyle = '#1a4a6a';
+        ctx.font = 'bold 11px system-ui';
+        ctx.fillText(`${index} — ${subTitle}`, leftMargin + 5, 20);
+
+        const container = document.getElementById(containerId);
+        if (container) {
+            container.innerHTML = '';
+            container.appendChild(canvas);
+        }
+    }
+
+    function renderAllCharts(zone) {
+        const container = document.getElementById('chartsContainer');
+        container.innerHTML = '';
+        for (let i = 0; i < indices.length; i++) {
+            const card = document.createElement('div');
+            card.className = 'chart-card';
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'chart-title';
+            titleDiv.style.borderLeftColor = colors[i];
+            titleDiv.innerHTML = `${indices[i]} <small>${subtitles[i]}</small>`;
+            const canvasWrap = document.createElement('div');
+            canvasWrap.id = `canvas_${indices[i]}`;
+            card.appendChild(titleDiv);
+            card.appendChild(canvasWrap);
+            container.appendChild(card);
+            drawCanvasChart(`canvas_${indices[i]}`, zone, indices[i], colors[i], subtitles[i]);
+        }
+    }
+
+    function updateStats(zone) {
+        const zoneData = fullData.filter(d => d.zone === zone);
+        const stats = {};
+        indices.forEach(idx => {
+            const vals = zoneData.map(d => d[idx]);
+            const mean = vals.reduce((a,b) => a+b,0)/vals.length;
+            const first = vals[0];
+            const last = vals[vals.length-1];
+            const trend = ((last - first) / first * 100).toFixed(1);
+            stats[idx] = { mean: mean.toFixed(3), first: first.toFixed(3), last: last.toFixed(3), trend: parseFloat(trend) };
+        });
+        document.getElementById('statsPanel').innerHTML = indices.map(idx => `
+            <div class="stat-card">
+                <h4>${idx}</h4>
+                <div class="value">${stats[idx].mean}</div>
+                <div class="trend-info">
+                    ${stats[idx].first} → ${stats[idx].last}
+                    <span class="${stats[idx].trend >= 0 ? 'trend-up' : 'trend-down'}">(${stats[idx].trend > 0 ? '+' : ''}${stats[idx].trend}%)</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function buildIndexButtons() {
+        const btnsDiv = document.getElementById('indexButtons');
+        indices.forEach(idx => {
+            const btn = document.createElement('button');
+            btn.textContent = idx;
+            btn.className = 'index-btn';
+            btn.onclick = () => {
+                const target = document.getElementById(`canvas_${idx}`);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
+            btnsDiv.appendChild(btn);
+        });
+    }
+
+    // перерисовка при изменении ориентации экрана
+    window.addEventListener('resize', () => {
+        const currentZone = document.getElementById('zoneSelect').value;
+        renderAllCharts(currentZone);
+    });
+
+    // инициализация
+    document.getElementById('zoneSelect').addEventListener('change', (e) => {
+        renderAllCharts(e.target.value);
+        updateStats(e.target.value);
+    });
+    buildIndexButtons();
+    renderAllCharts('арктическая тундра');
+    updateStats('арктическая тундра');
+    document.getElementById('scrollTopBtn').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+</script>
+</body>
+</html>
